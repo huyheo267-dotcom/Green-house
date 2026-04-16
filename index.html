@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Nhà kính thông minh - Nhóm 4 UTC</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #eef2f7, #e0e7ff);
+      margin: 0;
+      padding: 20px;
+    }
+    /* HEADER */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: white;
+      padding: 10px 25px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .header img { height: 50px; }
+    .header .center { text-align: center; flex-grow: 1; }
+    .header .group { font-size: 16px; font-weight: bold; color: #1a5f7a; margin-bottom: 2px; }
+    .header .title { font-size: 22px; font-weight: bold; color: #222; }
+
+    /* CARD CẢM BIẾN (TRÁI - PHẢI) */
+    .card-row {
+      display: flex;
+      background: white;
+      margin: 12px auto;
+      padding: 12px;
+      border-radius: 15px;
+      width: 85%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      align-items: center;
+    }
+    .info-box { width: 150px; text-align: center; border-right: 1px solid #eee; padding-right: 10px; }
+    .info-box h3 { font-size: 16px; color: #555; margin-bottom: 8px; }
+    .info-box h2 { font-size: 26px; color: #2c3e50; margin: 0; }
+    .chart-box { flex: 1; padding-left: 20px; height: 160px; }
+
+    /* KHU VỰC ĐIỀU KHIỂN */
+    .control-section { margin-top: 25px; }
+    .control-row { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; }
+    .control-card {
+      background: white;
+      padding: 15px;
+      border-radius: 12px;
+      width: 170px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    }
+    .control-card h3 { font-size: 14px; margin-bottom: 12px; color: #444; height: 35px; display: flex; align-items: center; justify-content: center; }
+
+    /* SWITCH UI */
+    .switch { position: relative; display: inline-block; width: 52px; height: 28px; }
+    .switch input { display: none; }
+    .slider {
+      position: absolute; cursor: pointer; background-color: #ccc;
+      border-radius: 34px; top: 0; left: 0; right: 0; bottom: 0; transition: 0.4s;
+    }
+    .slider:before {
+      content: ""; position: absolute; height: 20px; width: 20px;
+      left: 4px; bottom: 4px; background-color: white; border-radius: 50%; transition: 0.4s;
+    }
+    input:checked + .slider { background-color: #3498db; } 
+    input:checked + .slider:before { transform: translateX(24px); }
+
+    .status { margin-top: 10px; font-weight: bold; font-size: 13px; min-height: 18px; }
+    .on { color: #3498db; }
+    .off { color: #2ecc71; }
+
+    /* EXCEL BUTTON */
+    .export-container { text-align: center; margin-top: 10px; }
+    .export-btn {
+      background-color: #27ae60; color: white; padding: 12px 25px;
+      border: none; border-radius: 10px; cursor: pointer; font-weight: bold;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.3s;
+    }
+    .export-btn:hover { background-color: #219150; transform: translateY(-2px); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <img src="C:\Users\VICTUS\Desktop\smart-greenhouse\UTC2.jpg" alt="UTC Logo">
+  <div class="center">
+    <div class="group">NHÓM 4</div>
+    <div class="title">HỆ THỐNG NHÀ KÍNH THÔNG MINH</div>
+  </div>
+  <div style="width: 50px;"></div>
+</div>
+
+<div class="card-row">
+  <div class="info-box"><h3>Nhiệt độ</h3><h2 id="temp">-- °C</h2></div>
+  <div class="chart-box"><canvas id="tempChart"></canvas></div>
+</div>
+<div class="card-row">
+  <div class="info-box"><h3>Ẩm không khí</h3><h2 id="humAir">-- %</h2></div>
+  <div class="chart-box"><canvas id="humAirChart"></canvas></div>
+</div>
+<div class="card-row">
+  <div class="info-box"><h3>Độ ẩm đất</h3><h2 id="humSoil">-- %</h2></div>
+  <div class="chart-box"><canvas id="humSoilChart"></canvas></div>
+</div>
+
+<div class="control-section">
+  <div class="control-row">
+    <div class="control-card">
+      <h3>Quạt 1</h3>
+      <label class="switch"><input type="checkbox" onchange="handleToggle(this,'setFan1','stF1')"><span class="slider"></span></label>
+      <div id="stF1" class="status off">Đang tắt</div>
+    </div>
+    <div class="control-card">
+      <h3>Quạt 2</h3>
+      <label class="switch"><input type="checkbox" onchange="handleToggle(this,'setFan2','stF2')"><span class="slider"></span></label>
+      <div id="stF2" class="status off">Đang tắt</div>
+    </div>
+    <div class="control-card">
+      <h3>Bơm nước</h3>
+      <label class="switch"><input type="checkbox" onchange="handleToggle(this,'setPump','stP')"><span class="slider"></span></label>
+      <div id="stP" class="status off">Đang tắt</div>
+    </div>
+    <div class="control-card">
+      <h3>Phun sương</h3>
+      <label class="switch"><input type="checkbox" onchange="handleToggle(this,'setMist','stM')"><span class="slider"></span></label>
+      <div id="stM" class="status off">Đang tắt</div>
+    </div>
+  </div>
+
+  <div class="control-row">
+    <div class="control-card">
+      <h3>Chế độ Man/Auto</h3>
+      <label class="switch"><input type="checkbox" onchange="handleAutoToggle(this,'setAuto','stA')"><span class="slider"></span></label>
+      <div id="stA" class="status off">Chế độ: Auto</div>
+    </div>
+    <div class="control-card">
+      <h3>Test Nhiệt</h3>
+      <label class="switch"><input type="checkbox" onchange="handleToggle(this,'testTemp','stTT')"><span class="slider"></span></label>
+      <div id="stTT" class="status off">Đang tắt</div>
+    </div>
+    <div class="control-card">
+      <h3>Test Ẩm KK</h3>
+      <label class="switch"><input type="checkbox" onchange="handleToggle(this,'testHumAir','stTA')"><span class="slider"></span></label>
+      <div id="stTA" class="status off">Đang tắt</div>
+    </div>
+    <div class="control-card">
+      <h3>Test Ẩm Đất</h3>
+      <label class="switch"><input type="checkbox" onchange="handleToggle(this,'testHumSoil','stTS')"><span class="slider"></span></label>
+      <div id="stTS" class="status off">Đang tắt</div>
+    </div>
+  </div>
+</div>
+
+<div class="export-container">
+  <button class="export-btn" onclick="exportCSV()">📥 Xuất báo cáo Excel (CSV)</button>
+</div>
+
+<script>
+// --- THÔNG SỐ KẾT NỐI ---
+const DEVICE_ID = "dc7ea9f0-30d2-11f1-b641-ab83ce7b9a6f";
+// ĐÃ THAY JWT TOKEN MỚI CỦA BẠN
+const JWT = "Bearer eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJodXloZW8yNjdAZ21haWwuY29tIiwidXNlcklkIjoiMDM0MGNjNTAtMmU0Ny0xMWYxLWEzZWEtOTUwNjMxZTIxN2M4Iiwic2NvcGVzIjpbIlRFTkFOVF9BRE1JTiJdLCJzZXNzaW9uSWQiOiI3MWYyOGYyNC0xNjlkLTQzOTEtYWQ1ZC01MWQ3YzFmNzEwNjEiLCJleHAiOjE3NzU3MjI3MzcsImlzcyI6ImV1LnRoaW5nc2JvYXJkLmNsb3VkIiwiaWF0IjoxNzc1NjkzOTM3LCJmaXJzdE5hbWUiOiJIdXkiLCJsYXN0TmFtZSI6Ik5ndXnhu4VuIiwiZW5hYmxlZCI6dHJ1ZSwiaXNQdWJsaWMiOmZhbHNlLCJpc0JpbGxpbmdTZXJ2aWNlIjpmYWxzZSwicHJpdmFjeVBvbGljeUFjY2VwdGVkIjp0cnVlLCJ0ZXJtc09mVXNlQWNjZXB0ZWQiOnRydWUsInRlbmFudElkIjoiMDMyMDI0ZjAtMmU0Ny0xMWYxLWEzZWEtOTUwNjMxZTIxN2M4IiwiY3VzdG9tZXJJZCI6IjEzODE0MDAwLTFkZDItMTFiMi04MDgwLTgwODA4MDgwODA4MCJ9.nRh77c1SsVn7Oi-kh6vGWlYhmacDy60kTAHUEs2wVuc5XRL3DV3X_hbJZRUxXFG5KaXfHq_K2cqjRDmmnbDQkA";
+
+// KHỞI TẠO BIỂU ĐỒ
+function createChart(id, label, maxY) {
+  return new Chart(document.getElementById(id), {
+    type: "line",
+    data: { labels: [], datasets: [{ label: label, data: [], borderColor: '#3498db', tension: 0.3, fill: true, backgroundColor: 'rgba(52, 152, 219, 0.1)' }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: maxY } } }
+  });
+}
+
+const tempChart = createChart("tempChart", "Temperature", 50);
+const humAirChart = createChart("humAirChart", "Air Humidity", 100);
+const humSoilChart = createChart("humSoilChart", "Soil Humidity", 100);
+
+// LẤY DỮ LIỆU SENSOR
+function getData() {
+  fetch(`https://eu.thingsboard.cloud/api/plugins/telemetry/DEVICE/${DEVICE_ID}/values/timeseries?keys=temperature,humidity_air,humidity_soil`, {
+    headers: { "X-Authorization": JWT }
+  })
+  .then(r => r.json())
+  .then(d => {
+    // LÀM TRÒN SỐ: Nhiệt độ 1 số lẻ, Độ ẩm số nguyên
+    const t = d.temperature?.[0]?.value ? parseFloat(d.temperature[0].value).toFixed(1) : NaN;
+    const ha = d.humidity_air?.[0]?.value ? parseInt(d.humidity_air[0].value) : NaN;
+    const hs = d.humidity_soil?.[0]?.value ? parseInt(d.humidity_soil[0].value) : NaN;
+    const time = new Date().toLocaleTimeString();
+
+    if (!isNaN(t)) {
+      document.getElementById("temp").innerText = t + " °C";
+      updateChart(tempChart, t, time);
+    }
+    if (!isNaN(ha)) {
+      document.getElementById("humAir").innerText = ha + " %";
+      updateChart(humAirChart, ha, time);
+    }
+    if (!isNaN(hs)) {
+      document.getElementById("humSoil").innerText = hs + " %";
+      updateChart(humSoilChart, hs, time);
+    }
+  });
+}
+
+function updateChart(chart, val, time) {
+  // Chỉ đẩy dữ liệu mới vào nếu thời gian khác với điểm cuối cùng (tránh lặp vạch biểu đồ)
+  if (chart.data.labels[chart.data.labels.length - 1] !== time) {
+    chart.data.labels.push(time);
+    chart.data.datasets[0].data.push(val);
+    // Giữ tối đa 20 điểm hiển thị
+    if (chart.data.labels.length > 20) {
+      chart.data.labels.shift();
+      chart.data.datasets[0].data.shift();
+    }
+    chart.update();
+  }
+}
+
+// ĐIỀU KHIỂN THIẾT BỊ
+function handleToggle(el, method, statusId) {
+  const status = document.getElementById(statusId);
+  status.innerText = el.checked ? "Đang bật" : "Đang tắt";
+  status.className = "status " + (el.checked ? "on" : "off");
+  sendRPC(method, el.checked);
+}
+
+// XỬ LÝ MAN/AUTO (OFF=AUTO, ON=MAN)
+function handleAutoToggle(el, method, statusId) {
+  const status = document.getElementById(statusId);
+  status.innerText = el.checked ? "Chế độ: Thủ công (Man)" : "Chế độ: Auto";
+  status.className = "status " + (el.checked ? "on" : "off");
+  sendRPC(method, el.checked);
+}
+
+function sendRPC(method, value) {
+  fetch(`https://eu.thingsboard.cloud/api/plugins/rpc/oneway/${DEVICE_ID}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Authorization": JWT },
+    body: JSON.stringify({ method: method, params: value })
+  });
+}
+
+// XUẤT EXCEL
+function exportCSV() {
+  let csv = "Thoi gian,Nhiet do (C),Do am KK (%),Do am Dat (%)\n";
+  const labels = tempChart.data.labels;
+  for (let i = 0; i < labels.length; i++) {
+    csv += `${labels[i]},${tempChart.data.datasets[0].data[i]},${humAirChart.data.datasets[0].data[i]},${humSoilChart.data.datasets[0].data[i]}\n`;
+  }
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "Bao_cao_Nha_kinh_Nhom4.csv";
+  link.click();
+}
+
+setInterval(getData, 120000); // 2 phút cập nhật một lần
+getData(); // Chạy ngay lập tức khi mở trang
+</script>
+</body>
+</html>
